@@ -1,4 +1,4 @@
-use rand::{Rng, thread_rng};
+use rand::{rng, RngExt};
 use rgb::RGB;
 use std::f64::consts::PI;
 
@@ -18,9 +18,9 @@ impl ColorExt for Color {
         let y = (self.y * scale).sqrt();
         let z = (self.z * scale).sqrt();
 
-        let r = (256.0 * clamp(x, 0.0, 0.999)) as u8;
-        let g = (256.0 * clamp(y, 0.0, 0.999)) as u8;
-        let b = (256.0 * clamp(z, 0.0, 0.999)) as u8;
+        let r = (256.0 * x.clamp(0.0, 0.999)) as u8;
+        let g = (256.0 * y.clamp(0.0, 0.999)) as u8;
+        let b = (256.0 * z.clamp(0.0, 0.999)) as u8;
 
         RGB::new(r, g, b)
     }
@@ -31,27 +31,26 @@ pub trait Vec3Ext {
     fn random_in_unit_sphere() -> Vec3;
     fn random_in_hemisphere(normal: Vec3) -> Vec3;
     fn random_in_unit_disk() -> Vec3;
-    fn refract(self, normal: Vec3, eta: f32) -> Vec3;
 }
 
 impl Vec3Ext for Vec3 {
     fn random_unit_vector() -> Vec3 {
-        let mut rng = thread_rng();
-        let a = rng.gen_range(0.0, 2.0 * (PI as f32));
-        let z: f32 = rng.gen_range(-1.0, 1.0);
-        let r = (1.0 - z*z).sqrt();
+        let mut rng = rng();
+        let a = rng.random_range(0.0..2.0 * (PI as f32));
+        let z: f32 = rng.random_range(-1.0..1.0);
+        let r = (1.0 - z * z).sqrt();
 
         Vec3::new(r * a.cos(), r * a.sin(), z)
     }
 
     fn random_in_unit_sphere() -> Vec3 {
-        let mut rng = thread_rng();
+        let mut rng = rng();
         let mut p = Vec3::one();
 
         while p.mag_sq() >= 1.0 {
-            let x = rng.gen_range(-1.0, 1.0);
-            let y = rng.gen_range(-1.0, 1.0);
-            let z = rng.gen_range(-1.0, 1.0);
+            let x = rng.random_range(-1.0..1.0);
+            let y = rng.random_range(-1.0..1.0);
+            let z = rng.random_range(-1.0..1.0);
 
             p = Vec3::new(x, y, z);
         }
@@ -70,31 +69,17 @@ impl Vec3Ext for Vec3 {
     }
 
     fn random_in_unit_disk() -> Vec3 {
-        let mut rng = thread_rng();
+        let mut rng = rng();
 
         loop {
-            let p = Vec3::new(rng.gen_range(-1.0, 1.0), rng.gen_range(-1.0, 1.0), 0.0);
+            let p = Vec3::new(
+                rng.random_range(-1.0..1.0),
+                rng.random_range(-1.0..1.0),
+                0.0,
+            );
             if p.mag_sq() < 1.0 {
                 return p;
             }
         }
     }
-
-    fn refract(self, normal: Vec3, eta: f32) -> Vec3 {
-        let n = normal;
-        let i = self;
-        let ndi = n.dot(i);
-        let k = 1.0 - eta * eta * (1.0 - ndi * ndi);
-        if k < 0.0 {
-            Vec3::zero()
-        } else {
-            i * eta - (eta * ndi + k.sqrt()) * n
-        }
-    }
-}
-
-fn clamp(x: f32, min: f32, max: f32) -> f32 {
-    if x < min { return min };
-    if x > max { return max };
-    x
 }

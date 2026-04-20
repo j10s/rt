@@ -1,11 +1,11 @@
-use crate::{ray::Ray, hittable::HitRecord, vec3::*};
+use crate::{hittable::HitRecord, ray::Ray, vec3::*};
 
-use rand::{Rng, thread_rng};
+use rand::{rng, RngExt};
 
 pub enum Material {
     Lambertian(Color),
     Metal(Color, f32),
-    Dielectric(f32)
+    Dielectric(f32),
 }
 
 impl Material {
@@ -14,18 +14,21 @@ impl Material {
             Material::Lambertian(attenuation) => {
                 let scatter_direction = *rec.normal() + Vec3::random_unit_vector();
                 return Some((Ray::new(*rec.p(), scatter_direction), *attenuation));
-            },
+            }
             Material::Metal(attenuation, f) => {
                 let fuzziness = if *f < 1.0 { *f } else { 1.0 };
                 let reflected = (*r.direction()).normalized().reflected(*rec.normal());
-                let scattered = Ray::new(*rec.p(), reflected + fuzziness * Vec3::random_in_unit_sphere());
+                let scattered = Ray::new(
+                    *rec.p(),
+                    reflected + fuzziness * Vec3::random_in_unit_sphere(),
+                );
 
                 if scattered.direction().dot(*rec.normal()) > 0.0 {
-                    return Some((scattered, *attenuation))
+                    return Some((scattered, *attenuation));
                 }
 
                 return None;
-            },
+            }
             Material::Dielectric(ior) => {
                 let attenuation = Color::one();
                 let eta = if *rec.front_face() { 1.0 / *ior } else { *ior };
@@ -41,15 +44,13 @@ impl Material {
                 }
 
                 let reflect_prob = schlick(cos_theta, eta);
-                if thread_rng().gen::<f32>() < reflect_prob {
+                if rng().random::<f32>() < reflect_prob {
                     let reflected = unit_direction.reflected(*rec.normal());
                     let scattered = Ray::new(*rec.p(), reflected);
                     return Some((scattered, attenuation));
                 }
 
-                //TODO wait for new library release with fix
-                //let refracted = unit_direction.refracted(*rec.normal(), eta);
-                let refracted = unit_direction.refract(*rec.normal(), eta);
+                let refracted = unit_direction.refracted(*rec.normal(), eta);
                 let scattered = Ray::new(*rec.p(), refracted);
                 return Some((scattered, attenuation));
             }
