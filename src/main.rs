@@ -7,13 +7,14 @@ mod hittable;
 mod image;
 mod material;
 mod ray;
+mod scene;
 mod sphere;
 mod vec3;
 
 use app::Opts;
 use camera::Camera;
-use hittable::Scene;
 use image::Image;
+use scene::Scene;
 use vec3::*;
 
 use indicatif::{ParallelProgressIterator, ProgressBar};
